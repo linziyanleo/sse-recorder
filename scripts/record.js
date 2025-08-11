@@ -3,12 +3,6 @@ const fs = require('fs');
 const path = require('path');
 const { URL } = require('url');
 
-// ------------------- 配置 -------------------
-// 原硬编码参数（保留不删除，仅供参考）
-// const SSE_URL = 'https://pre-magic-hello.alibaba-inc.com/test/nobuc/api/chat';
-// const OUTPUT_FILE = 'recorded_stream.jsonl';
-// ------------------------------------------
-
 // 从配置文件加载（支持 --config path 或默认 ./config.json）
 function resolveConfigPath() {
   const argEq = process.argv.find(arg => arg.startsWith('--config='));
@@ -67,12 +61,6 @@ const OUTPUT_FILE = buildOutputFilePath(SSE_URL, config.outputDir);
 
 console.log(`正在连接到 SSE 接口: ${SSE_URL}`);
 console.log(`录制结果将保存到: ${OUTPUT_FILE}`);
-
-// 不清空：每次录制生成新文件名，避免覆盖
-// 若你仍希望在目标文件已存在时先清空，可解注以下旧逻辑：
-// if (fs.existsSync(OUTPUT_FILE)) {
-//   fs.unlinkSync(OUTPUT_FILE);
-// }
 
 // 创建请求头（使用普通对象，兼容 Node 环境与库期望）
 const headers = {
@@ -160,30 +148,6 @@ async function recordSSEWithFetch(url, options) {
     console.log('连接关闭或发生错误，停止录制。');
   }
 }
-
-// ========== 若需要或环境允许，可切换为原 EventSource 方式（仅 GET） ==========
-// 以下保留原实现，不删除，仅注释说明其只支持 GET，且大多数情况下无法携带 POST body。
-// const eventSource = new EventSource(SSE_URL, { headers });
-// let lastTimestamp = Date.now();
-// let isFirstMessage = true;
-// eventSource.onopen = () => {
-//   console.log('连接成功！开始录制...');
-//   lastTimestamp = Date.now();
-// };
-// eventSource.onmessage = event => {
-//   const now = Date.now();
-//   const delay = isFirstMessage ? 0 : now - lastTimestamp;
-//   isFirstMessage = false;
-//   const record = { delay, data: event.data };
-//   fs.appendFileSync(OUTPUT_FILE, JSON.stringify(record) + '\n');
-//   console.log(`已录制一条消息，延迟: ${delay}ms, 数据: ${event.data.substring(0, 50)}...`);
-//   lastTimestamp = now;
-// };
-// eventSource.onerror = err => {
-//   if (err) console.error('发生错误:', err);
-//   console.log('连接关闭或发生错误，停止录制。');
-//   eventSource.close();
-// };
 
 // 默认走 fetch 方案（支持 POST）
 recordSSEWithFetch(SSE_URL, requestOptions).catch(err => {

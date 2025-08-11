@@ -4,13 +4,6 @@ const path = require('path');
 const readline = require('readline');
 const cors = require('cors');
 
-// ------------------- 配置 -------------------
-// 原硬编码（保留不删除，仅供参考）
-// const PORT = 3000; // 模拟服务器的端口
-// const RECORD_FILE = 'recorded_stream.jsonl'; // 从哪个文件读取录制数据
-// const MOCK_ENDPOINT = '/sse-mock'; // 模拟的 SSE 接口路径
-// ------------------------------------------
-
 // 从配置文件加载（支持 --config path 或默认 ./config.json）
 function resolveConfigPath() {
   const argEq = process.argv.find(arg => arg.startsWith('--config='));
@@ -121,8 +114,80 @@ app.get(CONFIG_ENDPOINT, (req, res) => {
   });
 });
 
-app.listen(CONFIG_PORT, () => {
-  console.log(`SSE 模拟服务器已启动!`);
-  console.log(`读取文件: ${ABS_RECORD_FILE}`);
-  console.log(`请让你的前端项目连接到: http://localhost:${CONFIG_PORT}${CONFIG_ENDPOINT}`);
+let activeServer = null; // 保留对 server 的引用，确保进程常驻
+let keepAliveTimer = null; // 保持事件循环存活以便前台可见并可 Ctrl+C 终止
+
+async function startServer(initialPort) {
+  let currentPort = initialPort;
+  while (true) {
+    try {
+      await new Promise((resolve, reject) => {
+        const server = app.listen(currentPort, () => {
+          // 监听成功
+          server.removeAllListeners('error');
+          activeServer = server;
+          server.on('close', () => {
+            console.log(`服务器已关闭: http://localhost:${currentPort}${CONFIG_ENDPOINT}`);
+          });
+          resolve();
+        });
+        server.on('error', err => {
+          if (err && err.code === 'EADDRINUSE') {
+            console.warn(`端口 ${currentPort} 被占用，尝试使用端口 ${currentPort + 1} ...`);
+            currentPort += 1;
+            // 关闭并重试下一个端口
+            try {
+              server.close();
+            } catch (e) {
+              /* noop */
+            }
+            reject(err);
+          } else {
+            console.error('服务器发生错误:', err);
+            reject(err);
+          }
+        });
+      });
+
+      // 成功后打印实际端口并返回
+      console.log('SSE 模拟服务器已启动!');
+      console.log(`读取文件: ${ABS_RECORD_FILE}`);
+      console.log(`请让你的前端项目连接到: http://localhost:${currentPort}${CONFIG_ENDPOINT}`);
+      // 确保进程保持前台常驻，可通过 Ctrl+C 终止
+      if (!keepAliveTimer) {
+        keepAliveTimer = setInterval(() => {}, 1 << 30);
+      }
+      return;
+    } catch (err) {
+      if (err && err.code === 'EADDRINUSE') {
+        currentPort += 1;
+        continue;
+      }
+      console.error('服务器发生错误:', err);
+      // 非端口占用错误，直接退出
+      process.exit(1);
+    }
+  }
+}
+
+startServer(CONFIG_PORT);
+
+// 支持 Ctrl+C 友好退出
+process.on('SIGINT', () => {
+  console.log('\n收到中断信号 (Ctrl+C)，正在关闭服务器...');
+  if (keepAliveTimer) {
+    clearInterval(keepAliveTimer);
+    keepAliveTimer = null;
+  }
+  if (activeServer) {
+    try {
+      activeServer.close(() => {
+        process.exit(0);
+      });
+    } catch (e) {
+      process.exit(0);
+    }
+  } else {
+    process.exit(0);
+  }
 });
