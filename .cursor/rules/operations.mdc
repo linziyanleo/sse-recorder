@@ -1,0 +1,39 @@
+---
+alwaysApply: false
+description: 常用命令与操作手册（手动调用时显示）
+---
+
+## 常用命令
+
+- 录制 SSE:
+
+  ```bash
+  npm run record -- --config config.json
+  ```
+
+- 启动本地回放:
+
+  ```bash
+  npm run mock -- --config config.json
+  ```
+
+## 配置说明
+
+- [config.json](mdc:config.json)
+  - `url`: 目标 SSE 接口
+  - `method`: 默认为 `POST`
+  - `headers`: 包含 `Accept: text/event-stream`
+  - `body`: 请求体（将被 `JSON.stringify`）
+  - `outputDir`: 录制输出目录，默认为 `recorded_data`
+  - `mock.recordFile`: `latest` 或 `.jsonl` 文件路径
+
+## 目录与输出
+
+- 录制文件自动生成：`<host>_<path>_<YYYYMMDD_HHMMSS>.jsonl`
+- 最新回放选择：当 `recordFile` 为 `latest` 时，自动选取 `recorded_data/` 下最近修改的 `.jsonl`
+
+## 故障排查
+
+- 配置找不到：确认 `--config` 路径是绝对或相对 `process.cwd()`
+- 无数据回放：确认 `.jsonl` 存在且非空；查看服务端日志输出延迟与数据截断
+- 请求失败：检查 `url` 可达性与鉴权头；确认 `method` 与 `body` 是否符合服务端要求

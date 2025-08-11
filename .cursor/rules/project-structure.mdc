@@ -1,0 +1,27 @@
+---
+alwaysApply: true
+---
+
+## 项目结构与入口
+
+- **项目类型**: Node.js CommonJS
+- **脚本入口**:
+  - 录制脚本: [scripts/record.js](mdc:scripts/record.js)
+  - 模拟服务器: [scripts/mock-server.js](mdc:scripts/mock-server.js)
+- **运行脚本**:
+  - `npm run record` 使用 [config.json](mdc:config.json) 读取请求参数并将 SSE 数据保存至 `recorded_data/*.jsonl`
+  - `npm run mock` 使用 [config.json](mdc:config.json) 的 `mock` 配置从最新或指定的 `.jsonl` 回放 SSE
+- **配置文件**: [config.json](mdc:config.json)
+  - `url`, `method`, `headers`, `body`, `outputDir`
+  - `mock`: `port`, `endpoint`, `recordFile`(`latest` 或具体 `.jsonl` 路径)
+
+## 关键行为约定
+
+- 录制: 将按事件间隔写入 JSONL 行 `{ delay, data }`
+- 回放: 严格按 `delay` 回放，SSE 格式为 `data: <json>\n\n`
+- 路径解析: 支持绝对/相对路径，默认相对 `process.cwd()`
+
+## 注意
+
+- 不要删除旧实现/注释（保留以供参考）
+- 使用 `--config` 或 `--config=...` 覆盖配置路径
