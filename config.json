@@ -1,0 +1,23 @@
+{
+  "url": "https://pre-magic-hello.alibaba-inc.com/test/nobuc/api/chat",
+  "method": "POST",
+  "headers": {
+    "Accept": "text/event-stream",
+    "Content-Type": "application/json",
+    "Connection": "keep-alive",
+    "Cache-Control": "no-cache"
+  },
+  "body": {
+    "question": "帮我找杭州招聘NLP算法工程师的企业",
+    "appId": "44",
+    "inputs": {
+      "projectId": "6"
+    }
+  },
+  "outputDir": "recorded_data",
+  "mock": {
+    "port": 3000,
+    "endpoint": "/sse-mock",
+    "recordFile": "latest"
+  }
+}
