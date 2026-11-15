@@ -6,7 +6,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "record": "node ./scripts/record.js --config config.json",
-    "mock": "node ./scripts/mock-server.js"
+    "mock": "node ./scripts/mock-server.js",
+    "check:recordings": "node ./scripts/check-recordings.js"
   },
   "keywords": [],
   "author": "",

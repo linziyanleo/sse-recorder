@@ -1,2 +1,5 @@
 /node_modules
 /recorded_data
+
+# Runtime SSE recordings, including custom output directories.
+*.jsonl
